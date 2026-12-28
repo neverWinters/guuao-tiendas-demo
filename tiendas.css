@@ -206,9 +206,9 @@ button.bare:hover {
   border-radius: 6px;
   text-align: center;
 }
-[data-store='insumos'] .brand-sub {
-  font-size: 9.5px;
-  max-width: 67px;
+[data-store='aires'] .brand-sub {
+  max-width: none;
+  white-space: nowrap;
 }
 .overline,
 .official,
@@ -1586,6 +1586,10 @@ button.bare:hover {
   .destination:before {
     background: linear-gradient(90deg, #02070aed, #05090b77 54%, #02040610 85%);
   }
+  .dest-aires:before,
+  .dest-insumos:before {
+    background: linear-gradient(90deg, #02070aed, #05090b9c 53%, #0204060a 83%);
+  }
   .dest-title {
     padding: 21px;
     display: flex;
@@ -1650,9 +1654,9 @@ button.bare:hover {
     letter-spacing: 0.02em;
     border-radius: 5px;
   }
-  [data-store='insumos'] .brand-sub {
-    font-size: 7.7px;
-    max-width: 54px;
+  [data-store='aires'] .brand-sub {
+    font-size: 8.5px;
+    letter-spacing: 0.01em;
   }
   .location > span {
     font-size: 10.5px;
@@ -2087,6 +2091,28 @@ button.bare:hover {
   [data-store='cauchos'] .story-link,
   [data-store='aires'] .story-link {
     display: none;
+  }
+}
+@media (min-width: 971px) and (max-width: 1260px) {
+  :is([data-store='aires'], [data-store='insumos']) .head-row {
+    gap: 16px;
+  }
+  [data-store='aires'] .utilities {
+    gap: 12px;
+  }
+}
+@media (max-width: 419px), (min-width: 971px) and (max-width: 1100px) {
+  [data-store='aires'] .main-head .brand {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  [data-store='aires'] .main-head .brand-sub {
+    color: var(--accent);
+    letter-spacing: .14em;
+    border: 0;
+    padding: 0;
+    font-size: clamp(9px, 2.5vw, 11px);
   }
 }
 @media (max-width: 375px) {

@@ -96,10 +96,10 @@ const STORES = {
     ],
   },
   insumos: {
-    label: 'Insumos médicos',
-    tag: 'INSUMOS MÉDICOS',
-    name: 'Insumos médicos',
-    lead: 'Compara sillas de ruedas, andaderas y ayudas para el baño.',
+    label: 'Cuida',
+    tag: 'CUIDA',
+    name: 'Cuida',
+    lead: 'Movilidad y cuidado diario. Compara sillas de ruedas, andaderas y más.',
     art: 'insumos',
     icon: 'HeartHandshake',
     search: 'Busca sillas, andaderas y más',
@@ -194,10 +194,10 @@ const STORES = {
     ],
   },
   aires: {
-    label: 'Aires acondicionados',
-    tag: 'AIRES',
-    name: 'Aires acondicionados',
-    lead: 'Estima la carga térmica y compara equipos NEX de 3 a 20 toneladas.',
+    label: 'Climatización',
+    tag: 'CLIMATIZACIÓN',
+    name: 'Climatización',
+    lead: 'Calcula la carga térmica y compara aires NEX de 3 a 20 toneladas.',
     art: 'aires',
     icon: 'Snowflake',
     search: 'Busca por toneladas, BTU o espacio',
@@ -291,7 +291,7 @@ const STORES = {
   },
 };
 const SPACES = ['Casa', 'Local comercial', 'Oficina', 'Industria'];
-const PAGES = { cauchos: 'cauchos', insumos: 'insumos-medicos', aires: 'aires' };
+const PAGES = { cauchos: 'cauchos', insumos: 'cuida', aires: 'climatizacion' };
 const CITIES = [
   'Caracas',
   'Porlamar',

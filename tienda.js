@@ -49,6 +49,7 @@ const isHome = key === 'home',
   isAir = key === 'aires';
 const C = STORES[key],
   products = isTire ? TIRES : isMed ? MEDICAL : AIRS;
+const storeTitle = isHome ? 'GUUAO' : 'GUUAO ' + C.label;
 const root = isHome ? './' : '../',
   link = (k = 'home') =>
     window.LOCAL_FILES ? window.LOCAL_FILES[k] : root + (k === 'home' ? '' : PAGES[k] + '/');
@@ -68,7 +69,7 @@ const getP = (id) => products.find((p) => p.id === id),
   getV = (id) => VEHICLES.find((v) => v.id === id);
 const official = `<span class="official">${icon('BadgeCheck')}Tienda oficial</span><span class="tag-demo">Demo</span>`;
 const brand = (home = false) =>
-  `<a href="${link('home')}" class="brand" aria-label="${home ? 'GUUAO' : 'GUUAO ' + C.label + ' · Ver las tres tiendas'}">${logo}${home ? '' : `<span class="brand-sub">${C.tag}</span>`}</a>`;
+  `<a href="${link('home')}" class="brand" aria-label="${home ? 'GUUAO' : storeTitle + ' · Ver las tres tiendas'}">${logo}${home ? '' : `<span class="brand-sub">${C.tag}</span>`}</a>`;
 const storeKey = 'guao.tiendas.1.' + key;
 const loadData = (k, fallback) => {
   try {
@@ -122,7 +123,7 @@ function buildHome() {
  <div class="destinations">${Object.entries(STORES)
    .map(
      ([k, x]) =>
-       `<a class="destination dest-${k}" href="${link(k)}">${photo(x.art, x.slides[0][7], '', true)}<div class="dest-title"><h2>${x.name}</h2><p>${x.lead}</p><div class="dest-cta">Entrar a la tienda <span>${icon('ArrowUpRight')}</span></div></div></a>`,
+       `<a class="destination dest-${k}" href="${link(k)}">${photo(x.art, x.slides[0][7], '', true)}<div class="dest-title"><h2 aria-label="GUUAO ${x.name}">${x.name}</h2><p>${x.lead}</p><div class="dest-cta">Entrar a la tienda <span>${icon('ArrowUpRight')}</span></div></div></a>`,
    )
    .join('')}</div></main>
  <footer class="wrap portal-foot"><span>${icon('BadgeCheck')}Tres tiendas de demostración</span><small>Las consultas y los pedidos se simulan en este dispositivo.</small></footer></div>`;
@@ -135,7 +136,7 @@ function buildPage() {
   $('#app').innerHTML =
     pageHeader() +
     `<main id="main">
- <section id="hero" class="hero" aria-roledescription="carrusel" aria-label="Destacados de ${C.label}" tabindex="0"><div id="art"></div><div class="wrap hero-row"><div class="hero-note">${official}</div><div class="hero-text" aria-live="polite"></div>
+ <section id="hero" class="hero" aria-roledescription="carrusel" aria-label="Destacados de ${storeTitle}" tabindex="0"><div id="art"></div><div class="wrap hero-row"><div class="hero-note">${official}</div><div class="hero-text" aria-live="polite"></div>
  <nav aria-label="Portadas" class="pager">${IB('prev', 'ArrowLeft', 'Portada anterior')}<b class="slide-number">01</b><div class="pager-track"></div><span>${z(C.slides.length)}</span>${IB('next', 'ArrowRight', 'Portada siguiente')}</nav></div><div id="hotspot"></div></section>
  <section class="wrap categories" id="categorias"><div class="section-head"><h2>${C.title}</h2><div class="text-links">${shortcut('stories', 'Historias', 'story-link', 'ArrowDown')}${shortcut(isTire ? 'finder' : 'catalog', C.more, '', 'ArrowDownRight')}</div></div>
  ${categoryRibbon()}</section>
@@ -147,7 +148,7 @@ function buildPage() {
    STORES,
  )
    .filter((k) => k !== key)
-   .map((k) => `<a href="${link(k)}">${STORES[k].label} ${icon('ArrowUpRight')}</a>`)
+   .map((k) => `<a href="${link(k)}" aria-label="GUUAO ${STORES[k].label}">${STORES[k].label} ${icon('ArrowUpRight')}</a>`)
    .join('')}</nav></div></div></footer>
  <div class="bottom-bar">${B('cart', `<div>${C.basket}<span class="m-total"></span></div>${cartIcon()}`, 'sticky-cart')}</div>`;
   renderSlide(0);

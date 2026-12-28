@@ -477,7 +477,7 @@ function cartPage() {
   );
 }
 function reviewHTML(data, edit = false) {
-  return `<div class="print-head">GUUAO · ${C.name}</div><p class="paragraph"><b>${esc(data.city) || 'Ciudad por definir'}</b> · ${data.rows.length} ${data.rows.length === 1 ? 'línea' : 'líneas'}</p>
+  return `<div class="print-head">${storeTitle}</div><p class="paragraph"><b>${esc(data.city) || 'Ciudad por definir'}</b> · ${data.rows.length} ${data.rows.length === 1 ? 'línea' : 'líneas'}</p>
  ${fleetTotalsView(data.rows)}${data.rows.map((r, i) => rowHTML(r, i, false)).join('')}${isMed ? `<div class="sum-line">Total de ejemplo <strong>${usd(data.total)}</strong></div>` : ''}
  <p class="note">Importa Nexa Trade · Comercializa GUUAO. ${isMed ? 'Verifica presentación, ajuste, precio y entrega.' : isTire ? 'Confirmar medida, rin, servicio, índices y carga por eje antes del montaje.' : 'Requiere revisión técnica y confirmación de equipo e instalación.'} Demostración sin validez comercial.</p>`;
 }
@@ -507,7 +507,7 @@ function thanksPage() {
 function downloadSummary() {
   const d = activeView.name === 'thanks' ? completed : { city, rows: cart, total: total() };
   const text = [
-    'GUUAO · ' + C.label.toUpperCase(),
+    storeTitle,
     'Demostración sin validez comercial',
     'Importa Nexa Trade · Comercializa GUUAO',
     'Ciudad · ' + (d.city || 'Por definir'),
@@ -537,7 +537,7 @@ function downloadSummary() {
   const url = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'GUUAO-' + C.tag.replace(' ', '-') + '-ejemplo.txt';
+  a.download = 'GUUAO-' + C.name + '-ejemplo.txt';
   panel.append(a);
   a.click();
   a.remove();
@@ -546,10 +546,10 @@ function downloadSummary() {
 function aboutPage() {
   viewHTML(
     'Acerca de esta demo',
-    `<p class="eyebrow">GUUAO · ${C.label}</p><h3 class="display-sm">Tienda oficial de demostración</h3><p class="paragraph">La propuesta presenta a Nexa Trade como importador y a GUUAO como comercializador. Las escenas son ilustrativas. Productos, precios y ciudades son ejemplos para probar el recorrido.</p>
+    `<p class="eyebrow">${storeTitle}</p><h3 class="display-sm">Tienda oficial de demostración</h3><p class="paragraph">La propuesta presenta a Nexa Trade como importador y a GUUAO como comercializador. Las escenas son ilustrativas. Productos, precios y ciudades son ejemplos para probar el recorrido.</p>
  <p class="paragraph">No se gestionan compras, pagos ni despachos. La lista, la ciudad y tus favoritos se guardan en este navegador si lo permite. Puedes vaciar la lista y quitar tus favoritos en cualquier momento.</p>
  ${isTire ? `<h3>Selección de flotas</h3><p class="paragraph">Cada versión tiene un enlace a su ficha. El selector cruza medidas y, cuando consta, el grado PR. La confirmación del montaje requiere un especialista. Las imágenes de las bandas son orientativas.</p>${external('https://pro.michelin.es/ayuda-y-asesoramiento/camion/neumaticos-que-dimension-neumatico-para-camion', 'Michelin · Dimensiones y uso')}` : isMed ? `<h3>Uso y ajuste</h3><p class="paragraph">La guía organiza productos por uso. Consulta a un profesional para valorar necesidades, medidas y ajuste. No ingreses datos de salud.</p>${external('https://www.who.int/es/publications/i/item/9789240074521', 'OMS · Provisión de sillas de ruedas')}` : `<h3>Equipos NEX</h3><p class="paragraph">Las imágenes representan tipos de equipos. La capacidad por sí sola no determina la configuración ni el consumo. La opción de 20 TR está por confirmar.</p>${methodInfo()}`}
- <p class="note">Versión 1.0.1 · 25 de diciembre de 2026</p>`,
+ <p class="note">Versión 1.0.2 · 28 de diciembre de 2026</p>`,
     shortcut('home', 'Ver las tres tiendas'),
   );
 }
