@@ -83,23 +83,26 @@ const persist = (k, x) => {
     localStorage.setItem(k, JSON.stringify(x));
   } catch {}
 };
-let city = loadData('guao.tiendas.1.ciudad', '');
-if (!CITIES.includes(city)) city = '';
-let saved = loadData(storeKey + '.favoritos', []);
-saved = Array.isArray(saved) ? saved.filter((id) => getP(id)) : [];
-let cart = loadData(storeKey + '.lista', []);
-cart = Array.isArray(cart)
-  ? cart.filter(
-      (r) =>
+let city = '', saved = [], cart = [];
+function restoreShopping() {
+  city = loadData('guao.tiendas.1.ciudad', city);
+  if (!CITIES.includes(city)) city = '';
+  const ids = loadData(storeKey + '.favoritos', saved);
+  saved = Array.isArray(ids) ? ids.filter((id) => getP(id)) : [];
+  const rows = loadData(storeKey + '.lista', cart);
+  cart = Array.isArray(rows)
+    ? rows.filter((r) =>
         r &&
-        ((r.id && getP(r.id)) || r.id === 'consulta') &&
+        (getP(r.id) || (!isMed && r.id === 'consulta')) &&
         Number.isInteger(r.qty) &&
         r.qty > 0 &&
-        r.qty <= 99999 &&
+        r.qty <= (r.settings ? 99999 : 999) &&
         typeof r.note === 'string' &&
         typeof r.caption === 'string',
-    )
-  : [];
+      )
+    : [];
+}
+restoreShopping();
 let filter = '',
   query = '',
   order = 'standard',
@@ -130,7 +133,7 @@ function buildHome() {
 }
 function pageHeader() {
   return `<a href="#main" class="skip">Saltar al contenido</a><header class="main-head"><div class="wrap head-row">${brand()}${B('city', `${icon('MapPin')}<span>${C.zone}<strong><span class="city-label"></span>${icon('ChevronDown')}</strong></span>`, 'location')}<div class="search-wrap"><form class="search" role="search" autocomplete="off">${icon('Search')}<input type="search" placeholder="${C.search}" aria-label="${C.search}" id="search" maxlength="60" enterkeyhint="search" aria-controls="matches" aria-describedby="search-help">${B('erase', icon('X'), 'bare clear', 'Borrar búsqueda', 'hidden')}${IB('filtermenu', 'SlidersHorizontal', 'Filtrar catálogo', 'tune')}</form><span id="search-help" class="sr-only">Usa la flecha hacia abajo para recorrer las sugerencias o pulsa Intro para buscar.</span><div id="matches" hidden></div></div>
- <div class="utilities">${B('saved', icon('Heart') + '<span class="fav-count"></span>', 'bare fav-nav', 'Mis favoritos')}${B('cart', `${cartIcon()}<span>${C.cart}</span><b class="items-count">0</b>`, 'cart-btn desktop-only')}</div></div></header>`;
+ <div class="utilities">${B('saved', icon('Heart') + '<span class="fav-count"></span>', 'bare fav-nav', 'Mis favoritos')}${B('browse', '', 'cart-btn desktop-only')}</div></div></header>`;
 }
 function buildPage() {
   $('#app').innerHTML =
@@ -150,10 +153,16 @@ function buildPage() {
    .filter((k) => k !== key)
    .map((k) => `<a href="${link(k)}" aria-label="GUUAO ${STORES[k].label}">${STORES[k].label} ${icon('ArrowUpRight')}</a>`)
    .join('')}</nav></div></div></footer>
- <div class="bottom-bar">${B('cart', `<div>${C.basket}<span class="m-total"></span></div>${cartIcon()}`, 'sticky-cart')}</div>`;
+ <span class="sr-only" id="basket-status" role="status"></span><div class="bottom-bar">${B('browse', '', 'sticky-cart')}</div>`;
   renderSlide(0);
   renderCatalog();
-  sync();
+  if ('IntersectionObserver' in window) {
+    const bar = $('.bottom-bar');
+    new IntersectionObserver(
+      ([entry]) => bar.classList.toggle('browsing', entry.isIntersecting),
+      { rootMargin: '-112px 0px -170px 0px' },
+    ).observe($('#list'));
+  }
 }
 function renderSlide(n) {
   slide = (n + C.slides.length) % C.slides.length;
@@ -204,14 +213,56 @@ function storySection() {
   return `<section id="historias" class="stories wrap"><div class="section-head"><h2>Historias GUUAO</h2>${shortcut('top', 'Volver arriba', '', 'ArrowUp')}</div>
  <div class="story-grid">${C.stories.map((s, i) => B('story:' + i, `${photo(C.slides[i][0])}<span class="s-txt"><span>${s[0]}</span>${icon('ArrowUpRight')}</span>`, 'story-card')).join('')}</div></section>`;
 }
+const canAddFromList = (p) => isMed && p?.photo && p.family !== 'axilar';
+const plainLine = (id) => cart.find((x) => x.id === id && !x.note && !x.caption && !x.settings);
+function cardAction(p) {
+  if (canAddFromList(p)) return `<div class="quick" data-code="${p.id}"></div>`;
+  const label = isMed && p.family === 'axilar' ? 'Ver talla' : 'Ver ficha';
+  return B('p:' + p.id, label + icon('ArrowRight'), 'see-item', `${label} · ${prodName(p)}`);
+}
+function refreshQuick(slot) {
+  const id = slot.dataset.code,
+    p = getP(id),
+    n = plainLine(id)?.qty || 0;
+  if (slot.dataset.qtyShown === String(n)) return;
+  const focused = slot.contains(document.activeElement);
+  const minus = document.activeElement?.dataset?.a === 'subtract:' + id;
+  slot.dataset.qtyShown = n;
+  slot.innerHTML = n
+    ? `<div class="in-cart" role="group" aria-label="${esc(prodName(p))} en el carrito">${IB('subtract:' + id, n === 1 ? 'Trash2' : 'Minus', (n === 1 ? 'Quitar ' : 'Restar una unidad de ') + p.code, '')}<span>${n}</span>${B('quick:' + id, icon('Plus'), '', 'Sumar una unidad de ' + p.code, n >= 999 ? 'disabled' : '')}</div>`
+    : B('quick:' + id, icon('Plus') + 'Agregar', 'quick-add', 'Agregar ' + prodName(p) + ' al carrito');
+  if (focused)
+    $((minus || n === 999) && n ? 'button:first-child' : 'button:last-child', slot)?.focus({ preventScroll: true });
+}
+function changeQuick(id, delta) {
+  const p = getP(id);
+  if (!canAddFromList(p)) return;
+  const line = plainLine(id);
+  if (line) {
+    if (line.qty + delta > 999) return notify('Máximo de 999 por referencia');
+    if (line.qty + delta === 0) cart.splice(cart.indexOf(line), 1);
+    else line.qty += delta;
+  } else if (delta === 1) cart.push({ id, qty: 1, caption: '', note: '' });
+  else return;
+  sync();
+  const qty = plainLine(id)?.qty || 0;
+  $('#basket-status').textContent = `${p.code} · ${qty ? qty + ' en el carrito' : 'Se quitó del carrito'}. Total de ejemplo ${usd(total())}.`;
+}
+function syncShoppingAction() {
+  const n = count(), label = isMed ? 'Ver productos' : isTire ? 'Ver cauchos' : 'Ver equipos';
+  const top = $('.cart-btn'), bottom = $('.sticky-cart');
+  top.dataset.a = bottom.dataset.a = n ? 'cart' : 'browse';
+  top.innerHTML = `${n ? cartIcon() : icon('ArrowDown')}<span>${n ? C.cart : 'Ver catálogo'}</span><b class="items-count"${n ? '' : ' hidden'}>${n}</b>`;
+  bottom.innerHTML = `<span>${n ? C.basket : label}<span class="m-total">${n ? ` · ${n}${isMed ? ' · ' + usd(total()) : ''}` : ''}</span></span>${n ? cartIcon() : icon('ArrowDown')}`;
+  $('.bottom-bar').classList.toggle('has-items', Boolean(n));
+  $$('.quick').forEach(refreshQuick);
+}
 function sync() {
   if (isHome) return;
   $$('.city-label').forEach((n) => (n.textContent = city || 'Elige ciudad'));
+  $('.location').classList.toggle('has-city', Boolean(city));
   $$('.fav-count').forEach((n) => (n.innerHTML = favorites()));
-  $$('.items-count').forEach((n) => (n.textContent = count()));
-  $$('.m-total').forEach(
-    (n) => (n.textContent = count() ? ` · ${count()}${isMed ? ' · ' + usd(total()) : ''}` : ''),
-  );
+  syncShoppingAction();
   $$('.fav').forEach((b) => {
     let yes = saved.includes(b.dataset.a.split(':')[1]);
     b.classList.toggle('chosen', yes);
@@ -256,7 +307,7 @@ function productCard(p) {
  <p>${isMed ? p.unit : p.detail}</p></div>`,
     'prod-btn',
   )}${heart(p)}
- <div class="prod-foot"><strong>${cardPrice(p)}</strong>${IB('p:' + p.id, 'Plus', 'Ver y elegir ' + prodName(p), 'round-add')}</div></article>`;
+ <div class="prod-foot"><strong>${cardPrice(p)}</strong>${cardAction(p)}</div></article>`;
 }
 function checkPR(p, q) {
   const m = q.match(/\b(\d{1,2})\s*pr\b/i);

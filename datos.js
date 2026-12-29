@@ -7,7 +7,7 @@ const STORES = {
     lead: 'Busca por camión, chuto o autobús y arma la cotización de tu flota.',
     art: 'cauchos',
     icon: 'Truck',
-    search: 'Busca por modelo, medida o marca',
+    search: 'Modelo, medida o marca',
     zone: 'Tu flota',
     cart: 'Cotización',
     basket: 'Ver cotización',
@@ -96,9 +96,9 @@ const STORES = {
     ],
   },
   insumos: {
-    label: 'Cuida',
-    tag: 'CUIDA',
-    name: 'Cuida',
+    label: 'Salud',
+    tag: 'SALUD',
+    name: 'Salud',
     lead: 'Movilidad y cuidado diario. Compara sillas de ruedas, andaderas y más.',
     art: 'insumos',
     icon: 'HeartHandshake',
@@ -291,7 +291,7 @@ const STORES = {
   },
 };
 const SPACES = ['Casa', 'Local comercial', 'Oficina', 'Industria'];
-const PAGES = { cauchos: 'cauchos', insumos: 'cuida', aires: 'climatizacion' };
+const PAGES = { cauchos: 'cauchos', insumos: 'salud', aires: 'climatizacion' };
 const CITIES = [
   'Caracas',
   'Porlamar',

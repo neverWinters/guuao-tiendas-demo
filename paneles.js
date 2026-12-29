@@ -38,7 +38,7 @@ const external = (url, title) =>
 const rowCity = () =>
   B(
     'city',
-    `${icon('MapPin')}<span><small>Ciudad del proyecto o entrega</small><strong>${esc(city) || 'Elegir ciudad'}</strong></span>${icon('ChevronRight')}`,
+    `${icon('MapPin')}<span><small>${isMed ? 'Entrega' : 'Proyecto'} · Ciudad opcional</small><strong>${esc(city) || 'Elegir ciudad'}</strong></span>${icon('ChevronRight')}`,
     'row-link city-row',
   );
 const summary = (top, x, foot = '') =>
@@ -90,6 +90,19 @@ function getAnchor(name, arg) {
       ? 'historia/' + (+arg + 1)
       : simple[name] || 'tienda';
 }
+// El historial interno guarda las respuestas y la posición dentro de cada panel.
+let returningToStore = false;
+function markPanel(push = false) {
+  if (!activeView) return;
+  const anchor = [activeView, ...stack.slice().reverse()]
+    .map((v) => getAnchor(v.name, v.arg))
+    .find((x) => x !== 'tienda') || 'tienda';
+  try {
+    history[push ? 'pushState' : 'replaceState'](
+      { panel: true }, '', location.pathname + location.search + '#' + anchor,
+    );
+  } catch {}
+}
 function show(name, arg = '', how = 'push') {
   hideSuggest();
   if (activeView && how === 'push') {
@@ -101,16 +114,13 @@ function show(name, arg = '', how = 'push') {
     returnTo = document.activeElement;
     if (returnTo?.closest('#matches')) returnTo = $('#search');
     if (returnTo?.tagName === 'INPUT') returnTo.blur();
-    if (how !== 'load')
-      try {
-        history.pushState(
-          { panel: true },
-          '',
-          location.pathname + location.search + '#' + getAnchor(name, arg),
-        );
-      } catch {}
+    if (how === 'load' && !history.state?.panel) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+    }
   }
+  const opening = !activeView && !history.state?.panel;
   activeView = { name, arg, scroll: 0 };
+  markPanel(opening);
   renderView();
 }
 function closeView(pop = false) {
@@ -121,7 +131,10 @@ function closeView(pop = false) {
   panel.innerHTML = '';
   if (!pop) {
     try {
-      if (history.state?.panel) history.back();
+      if (history.state?.panel) {
+        returningToStore = true;
+        history.back();
+      }
       else history.replaceState(null, '', location.pathname + location.search);
     } catch {}
   }
@@ -146,6 +159,7 @@ function backView() {
         finderText,
         transport,
       } = activeView.previous);
+    markPanel(!history.state?.panel);
     renderView();
   } else closeView();
 }
@@ -163,8 +177,6 @@ function renderView() {
       return savedPage();
     case 'cart':
       return cartPage();
-    case 'review':
-      return reviewPage();
     case 'thanks':
       return thanksPage();
     case 'compare':
@@ -200,7 +212,8 @@ function renderView() {
   }
 }
 function stepper(id, qty, max = 999) {
-  return `<div class="stepper">${B('less:' + id, icon('Minus'), '', 'Restar una unidad', qty === 1 ? 'disabled' : '')}<input aria-label="Cantidad" type="number" data-qty="${id}" min="1" max="${max}" inputmode="numeric" step="1" value="${qty}">${B('more:' + id, icon('Plus'), '', 'Sumar una unidad', qty >= max ? 'disabled' : '')}</div>`;
+  const suffix = id === 'product' ? '' : ' · ' + esc(lineName(cart[Number(id.split('-')[1])]));
+  return `<div class="stepper">${B('less:' + id, icon('Minus'), '', 'Restar una unidad', qty === 1 ? 'disabled' : '')}<input aria-label="Cantidad${suffix}" type="number" data-qty="${id}" min="1" max="${max}" inputmode="numeric" step="1" value="${qty}">${B('more:' + id, icon('Plus'), '', 'Sumar una unidad', qty >= max ? 'disabled' : '')}</div>`;
 }
 function variantGroup(p) {
   const variants = pairFor(p);
@@ -432,6 +445,7 @@ function alertInside(t) {
   n.textContent = t;
   if (!n.parentElement) {
     n.className = 'temp-error';
+    n.setAttribute('role', 'alert');
     ($('.panel-end', panel) || $('.scroller', panel)).prepend(n);
   }
   n.scrollIntoView({ block: 'nearest' });
@@ -453,44 +467,61 @@ function rowHTML(r, i, edit = true) {
 }
 function cartPage() {
   const head = isMed ? 'Mi carrito' : 'Mi cotización';
+  const undo = activeView.removed
+    ? `<div class="removed"><span role="status">Quitaste ${esc(lineName(activeView.removed.row))}</span>${B('undo', 'Deshacer')}</div>`
+    : '';
   if (!cart.length)
     return viewHTML(
       head,
-      empty(
+      undo + empty(
         isMed ? 'Tu carrito está vacío' : 'Tu lista está vacía',
         isMed
           ? 'Elige un producto de la colección para empezar.'
           : 'Agrega productos o prepara una consulta para tu proyecto.',
-        isTire ? 'finder' : isAir ? 'calc' : 'catalog',
-        isMed ? 'Ver productos' : C.guide,
+        'browse',
+        isMed ? 'Ver productos' : isTire ? 'Ver cauchos' : 'Ver equipos',
         isMed ? 'ShoppingCart' : 'ClipboardList',
-      ) + (isMed ? '' : shortcut('catalog', 'Ver catálogo')),
+      ) + (isMed ? '' : shortcut(isTire ? 'finder' : 'calc', C.guide)),
       '',
       'basket',
     );
+  const more = isMed
+    ? shortcut('continue', 'Seguir comprando', '', 'Plus')
+    : shortcut(isTire ? 'finder' : 'calc', isTire ? 'Agregar otro vehículo' : 'Agregar otro espacio', '', 'Plus');
+  const note = isMed
+    ? 'Verifica el ajuste con un profesional.'
+    : isTire
+      ? 'Confirma medida, rin, índices y carga por eje antes del montaje.'
+      : 'El equipo y la instalación requieren revisión técnica.';
   viewHTML(
     head,
-    `${fleetTotalsView(cart)}${cart.map((r, i) => rowHTML(r, i)).join('')}<div class="basket-more">${shortcut(isMed ? 'catalog' : isTire ? 'finder' : 'calc', isMed ? 'Seguir comprando' : isTire ? 'Agregar otro vehículo' : 'Agregar otro espacio', '', 'Plus')}</div>${rowCity()}
- <p class="note">${isMed ? 'Precios, pedido y entrega son de ejemplo.' : 'Lista de ejemplo sujeta a revisión técnica, precio y disponibilidad.'}</p>`,
-    `${isMed ? `<div class="sum-line">Total de ejemplo<strong>${usd(total())}</strong></div>` : ''}${cta('review', isMed ? 'Revisar pedido' : 'Revisar cotización', 'primary full')}`,
-    'basket',
+    `<div class="cart-edit">${fleetTotalsView(cart)}${cart.map((r, i) => rowHTML(r, i)).join('')}
+ <div class="basket-more">${more}</div>${rowCity()}
+ <p class="note">${note} ${isMed ? '' : 'Precio y disponibilidad por confirmar.'}</p></div>`,
+    `${undo}${isMed ? `<div class="sum-line">Total de ejemplo<strong>${usd(total())}</strong></div>` : ''}
+ <div class="buy-line review-tools">${IB('download', 'Download', 'Descargar resumen', 'outline')}${IB('print', 'Printer', 'Imprimir resumen', 'outline')}${cta('confirm', isMed ? 'Simular pedido' : 'Simular solicitud', 'primary', 'ArrowRight')}</div>
+ <p class="no-send">Demo sin envío de datos ni cobros.</p>`,
+    'basket printable',
   );
 }
-function reviewHTML(data, edit = false) {
+function reviewHTML(data) {
   return `<div class="print-head">${storeTitle}</div><p class="paragraph"><b>${esc(data.city) || 'Ciudad por definir'}</b> · ${data.rows.length} ${data.rows.length === 1 ? 'línea' : 'líneas'}</p>
  ${fleetTotalsView(data.rows)}${data.rows.map((r, i) => rowHTML(r, i, false)).join('')}${isMed ? `<div class="sum-line">Total de ejemplo <strong>${usd(data.total)}</strong></div>` : ''}
  <p class="note">Importa Nexa Trade · Comercializa GUUAO. ${isMed ? 'Verifica presentación, ajuste, precio y entrega.' : isTire ? 'Confirmar medida, rin, servicio, índices y carga por eje antes del montaje.' : 'Requiere revisión técnica y confirmación de equipo e instalación.'} Demostración sin validez comercial.</p>`;
 }
-function reviewPage() {
-  viewHTML(
-    'Resumen de ejemplo',
-    reviewHTML({ rows: cart, total: total(), city }) +
-      notice('La simulación se queda en tu navegador. No enviará datos ni realizará cobros.'),
-    `<div class="buy-line review-tools">${IB('download', 'Download', 'Descargar resumen', 'outline')}${IB('print', 'Printer', 'Imprimir resumen', 'outline')}${cta('confirm', isMed ? 'Simular pedido' : 'Simular solicitud', 'primary')}</div>`,
-    'basket printable',
-  );
+function previewPrint() {
+  const scroller = $('.scroller', panel);
+  if (activeView?.name !== 'cart' || !cart.length || !scroller) return;
+  $('.print-copy', scroller)?.remove();
+  const copy = document.createElement('div');
+  copy.className = 'print-copy';
+  copy.innerHTML = $('[data-qty][aria-invalid="true"]', panel)
+    ? '<p>Corrige la cantidad antes de imprimir el resumen.</p>'
+    : reviewHTML({ city, rows: cart, total: total() });
+  scroller.append(copy);
 }
 function finish() {
+  if (!cart.length || activeView?.name !== 'cart' || $('[data-qty][aria-invalid="true"]', panel)) return;
   completed = { rows: cart, total: total(), city };
   cart = [];
   sync();
@@ -549,7 +580,7 @@ function aboutPage() {
     `<p class="eyebrow">${storeTitle}</p><h3 class="display-sm">Tienda oficial de demostración</h3><p class="paragraph">La propuesta presenta a Nexa Trade como importador y a GUUAO como comercializador. Las escenas son ilustrativas. Productos, precios y ciudades son ejemplos para probar el recorrido.</p>
  <p class="paragraph">No se gestionan compras, pagos ni despachos. La lista, la ciudad y tus favoritos se guardan en este navegador si lo permite. Puedes vaciar la lista y quitar tus favoritos en cualquier momento.</p>
  ${isTire ? `<h3>Selección de flotas</h3><p class="paragraph">Cada versión tiene un enlace a su ficha. El selector cruza medidas y, cuando consta, el grado PR. La confirmación del montaje requiere un especialista. Las imágenes de las bandas son orientativas.</p>${external('https://pro.michelin.es/ayuda-y-asesoramiento/camion/neumaticos-que-dimension-neumatico-para-camion', 'Michelin · Dimensiones y uso')}` : isMed ? `<h3>Uso y ajuste</h3><p class="paragraph">La guía organiza productos por uso. Consulta a un profesional para valorar necesidades, medidas y ajuste. No ingreses datos de salud.</p>${external('https://www.who.int/es/publications/i/item/9789240074521', 'OMS · Provisión de sillas de ruedas')}` : `<h3>Equipos NEX</h3><p class="paragraph">Las imágenes representan tipos de equipos. La capacidad por sí sola no determina la configuración ni el consumo. La opción de 20 TR está por confirmar.</p>${methodInfo()}`}
- <p class="note">Versión 1.0.2 · 28 de diciembre de 2026</p>`,
+ <p class="note">Versión 1.1.0 · 29 de diciembre de 2026</p>`,
     shortcut('home', 'Ver las tres tiendas'),
   );
 }

@@ -114,15 +114,18 @@ function guideResult() {
   const g = medicalGuide[medState.use];
   const ids = selectedMedicalIds();
   const clin = medState.buyer === 'centro';
+  const one = !clin && ids.length === 1 && canAddFromList(getP(ids[0])) ? getP(ids[0]) : null;
   const checks = clin ? [...g.checks, 'Cantidad por área y disponibilidad de repuestos'] : g.checks;
   viewHTML(
     'Tu selección',
-    `<div class="walkthrough"><span class="eyebrow">${clin ? 'Compra institucional' : 'Uso personal o familiar'}</span><h3 class="display-sm">${g.name}</h3><p class="paragraph">${ids.length === 1 ? 'Una opción' : ids.length + ' opciones'} según tu búsqueda. ${clin ? 'Puedes reunir las cantidades de todo el centro en un solo pedido.' : 'Abre una ficha para revisar las variantes y la presentación.'}</p></div>
+    `<div class="walkthrough"><span class="eyebrow">${clin ? 'Compra institucional' : 'Uso personal o familiar'}</span><h3 class="display-sm">${g.name}</h3><p class="paragraph">${ids.length === 1 ? 'Una opción' : ids.length + ' opciones'} según tu búsqueda. ${clin ? 'Puedes reunir las cantidades de todo el centro en un solo pedido.' : one ? 'Abre la ficha para ver detalles o agrega una unidad al carrito.' : 'Abre una ficha para revisar las variantes y la presentación.'}</p></div>
  ${clin ? cta('procure', 'Pedir por cantidades', 'black full', 'ClipboardList') : ''}
  <div class="med-results">${ids.map((k) => pRow(getP(k))).join('')}</div>
  ${ids.length > 1 ? shortcut('medcompare:' + ids.slice(0, 2).join(','), 'Comparar las dos primeras opciones', '', 'Columns2') : ''}
- <div class="checks"><h3>Antes de comprar</h3><p>Marca lo que ya revisaste.</p>${checks.map((t, i) => boxCheck('check' + i, t, medState.checked?.includes(i))).join('')}<div class="progress"><span></span></div><small id="checked" aria-live="polite"></small></div>${notice('Verifica la carga admisible, la talla y el ajuste con un profesional antes de usar el producto.')}`,
-    shortcut('back', 'Ajustar mi búsqueda', '', 'ArrowLeft'),
+ <div class="checks"><h3>Antes de comprar</h3><p>Puedes marcar lo que ya revisaste. Es opcional.</p>${checks.map((t, i) => boxCheck('check' + i, t, medState.checked?.includes(i))).join('')}<div class="progress"><span></span></div><small id="checked" aria-live="polite"></small></div>${notice('Verifica la carga admisible, la talla y el ajuste con un profesional antes de usar el producto.')}`,
+    one
+      ? `<div class="buy-line">${cta('back', 'Ajustar', 'outline', '')}${cta('single:' + one.id, 'Agregar · ' + usd(one.price), 'primary', 'ShoppingCart')}</div>`
+      : shortcut('back', 'Ajustar mi búsqueda', '', 'ArrowLeft'),
   );
   markChecks();
 }

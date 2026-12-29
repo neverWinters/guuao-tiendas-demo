@@ -396,7 +396,6 @@ button.bare:hover {
 .foot-top > div,
 .foot-bottom nav,
 .foot-bottom a,
-.round-add,
 .utility-banner,
 .banner-icon,
 .official {
@@ -414,7 +413,6 @@ button.bare:hover {
 .dest-cta span,
 .hero-cta span,
 .pin-plus,
-.round-add,
 .banner-icon {
   justify-content: center;
   border-radius: 50%;
@@ -1169,13 +1167,6 @@ button.bare:hover {
   font-size: 16px;
   font-weight: 680;
 }
-.round-add {
-  width: 37px;
-  height: 37px;
-  font-size: 16px;
-  background: #17191a;
-  color: white;
-}
 .missing {
   color: #59616a;
   min-height: 70%;
@@ -1319,7 +1310,6 @@ button.bare:hover {
   .sticky-cart:hover {
     background: #38de84;
   }
-  .round-add:hover,
   .black:hover {
     background: #343638;
   }
@@ -1985,11 +1975,6 @@ button.bare:hover {
   .prod-foot strong {
     font-size: 14px;
   }
-  .round-add {
-    width: 32px;
-    height: 32px;
-    flex: none;
-  }
   .utility-banner {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -2094,10 +2079,10 @@ button.bare:hover {
   }
 }
 @media (min-width: 971px) and (max-width: 1260px) {
-  :is([data-store='aires'], [data-store='insumos']) .head-row {
+  .head-row {
     gap: 16px;
   }
-  [data-store='aires'] .utilities {
+  :is([data-store='aires'], [data-store='cauchos']) .utilities {
     gap: 12px;
   }
 }
@@ -2298,4 +2283,99 @@ button.bare:hover {
   max-width: 95%;
   max-height: 94%;
   object-fit: contain;
+}
+
+/* La barra deja espacio al catálogo mientras la lista está vacía. */
+.bottom-bar.browsing:not(.has-items):not(:focus-within) {
+  display: none;
+}
+.product {
+  container-type: inline-size;
+  scroll-margin-block: 12px 98px;
+}
+.prod-foot {
+  row-gap: 8px;
+  flex-wrap: wrap;
+}
+.quick, .see-item {
+  min-width: 114px;
+}
+.quick-add, .see-item, .in-cart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 24px;
+  gap: 6px;
+  min-height: 44px;
+  scroll-margin-block: 10px 98px;
+}
+.quick-add {
+  width: 100%;
+  color: white;
+  background: #151719;
+}
+.see-item {
+  border: 1px solid #ced1d5;
+}
+.in-cart {
+  justify-content: space-between;
+  gap: 0;
+  background: #e0f9f3;
+  color: #073e35;
+  font-variant-numeric: tabular-nums;
+}
+.in-cart button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.in-cart button:disabled {
+  opacity: .5;
+}
+.quick .i, .see-item .i {
+  width: 17px;
+  height: 17px;
+}
+@container (max-width: 232px) {
+  .prod-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .prod-foot > strong {
+    min-height: 20px;
+  }
+}
+@media (hover: hover) {
+  .quick-add:hover { background: #343638; }
+  .see-item:hover { background: var(--light); border-color: var(--ink); }
+  .in-cart button:not(:disabled):hover { background: #bcf3e6; }
+}
+
+@media (max-width: 389px) {
+  [data-store='cauchos'] .main-head .brand {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  [data-store='cauchos'] .main-head .brand-sub {
+    color: var(--accent);
+    letter-spacing: .14em;
+    border: 0;
+    padding: 0;
+    font-size: 9px;
+  }
+}
+@media (max-width: 475px) {
+  .location.has-city strong {
+    max-width: 115px;
+    gap: 2px;
+  }
+}
+@media (max-width: 389px) {
+  .location.has-city > svg { display: none; }
+  .location.has-city strong { max-width: 110px; }
 }

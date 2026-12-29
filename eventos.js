@@ -4,33 +4,51 @@ else {
   buildPage();
   let touching = null;
   const search = $('#search');
-  function quantityChange(key, value) {
+  function quantityChange(key, value, fromTyping = false) {
     const el = $(`[data-qty="${key}"]`, panel);
-    if (!el) return;
-    const n = Number(value);
-    if (!Number.isInteger(n) || n < 1 || n > 999) {
-      el.value = key === 'product' ? quantity : cart[Number(key.split('-')[1])].qty;
-      alertInside('La cantidad debe ser un número entero entre 1 y 999.');
-      return false;
-    }
-    $('.temp-error', panel)?.remove();
-    el.value = n;
-    el.previousElementSibling.disabled = n === 1;
-    el.nextElementSibling.disabled = n === 999;
-    if (key === 'product') quantity = n;
-    else {
+    if (!el) return false;
+    if (!fromTyping) el.value = value;
+    const n = Number(el.value);
+    const good = el.validity.valid && Number.isInteger(n) && n >= 1 && n <= 999;
+    el.setAttribute('aria-invalid', String(!good));
+    el.previousElementSibling.disabled = !good || n <= 1;
+    el.nextElementSibling.disabled = (!good && n !== 0) || n >= 999;
+    if (key === 'product') {
+      if (good) quantity = n;
+    } else {
       const i = Number(key.split('-')[1]);
-      cart[i].qty = n;
-      if (isTire && $('.fleet-summary', panel))
-        $('.fleet-summary', panel).outerHTML = fleetTotalsView(cart);
-      if (isMed) {
-        $('.cart-row strong', el.closest('.basket-entry')).textContent = usd(n * getP(cart[i].id).price);
-        $('.sum-line strong', panel).textContent = usd(total());
+      if (good) cart[i].qty = n;
+      if (isMed)
+        $('.cart-row strong', el.closest('.basket-entry')).textContent = good ? usd(n * getP(cart[i].id).price) : '—';
+      if (good) sync();
+    }
+    const bad = $$('[data-qty][aria-invalid="true"]', panel);
+    const end = $('.panel-end', panel);
+    $$('.temp-error', panel).forEach((msg) => msg.remove());
+    if (bad.length) {
+      const err = document.createElement('p');
+      err.id = 'quantity-error';
+      err.className = 'temp-error';
+      err.setAttribute('role', 'alert');
+      err.textContent = 'Escribe una cantidad entera del 1 al 999.';
+      end.prepend(err);
+    }
+    $$('[data-qty]', panel).forEach((input) => {
+      if (bad.includes(input)) input.setAttribute('aria-describedby', 'quantity-error');
+      else input.removeAttribute('aria-describedby');
+    });
+    $$('[data-a="confirm"],[data-a="print"],[data-a="download"],[data-a^="add:"]', end)
+      .forEach((b) => (b.disabled = bad.length > 0));
+    if (key !== 'product') {
+      if (isMed) $('.sum-line strong', panel).textContent = bad.length ? '—' : usd(total());
+      const summary = $('.fleet-summary', panel);
+      if (isTire && summary) {
+        if (bad.length) summary.hidden = true;
+        else summary.outerHTML = fleetTotalsView(cart);
       }
-      sync();
     }
     rememberState();
-    return true;
+    return good;
   }
   function startProduct(id, how) {
     if (getP(id)) {
@@ -101,6 +119,12 @@ else {
     const [a, id = ''] = action.split(':');
     const ix = +id;
     if (a !== 'erase') hideSuggest();
+    const invalid = $('[data-qty][aria-invalid="true"]', panel);
+    if (invalid && !['less', 'more', 'close', 'back'].includes(a) &&
+        !(a === 'remove' && invalid.dataset.qty === 'line-' + id)) {
+      invalid.focus();
+      return;
+    }
     switch (a) {
       case 'prev':
         renderSlide(slide - 1);
@@ -135,6 +159,17 @@ else {
       case 'bath':
         openCatalog(a === 'filter' ? id : a);
         break;
+      case 'browse':
+        closeView();
+        goTo('catalogo', true);
+        break;
+      case 'continue':
+        closeView();
+        break;
+      case 'quick':
+      case 'subtract':
+        changeQuick(id, a === 'quick' ? 1 : -1);
+        break;
       case 'catalog':
         openCatalog();
         break;
@@ -160,7 +195,6 @@ else {
       case 'filtermenu':
       case 'saved':
       case 'about':
-      case 'review':
         show(a);
         break;
       case 'cart':
@@ -198,12 +232,12 @@ else {
         if (input) quantityChange(id, Number(input.value) + (a === 'less' ? -1 : 1));
         break;
       }
+      case 'single':
+        if (activeView?.name === 'guideresult' && medState.buyer !== 'centro' &&
+            selectedMedicalIds().length === 1 && selectedMedicalIds()[0] === id && canAddFromList(getP(id)))
+          addLine(id, 1);
+        break;
       case 'add': {
-        if ($('.temp-error', panel)) {
-          $('[data-qty="product"]')?.focus();
-          $('.temp-error', panel)?.remove();
-          break;
-        }
         const p = getP(id);
         addLine(
           id,
@@ -219,10 +253,24 @@ else {
       }
       case 'remove': {
         const y = $('.scroller').scrollTop;
-        cart.splice(ix, 1);
+        const [row] = cart.splice(ix, 1);
+        activeView.removed = { row, ix };
         sync();
         cartPage();
         $('.scroller').scrollTop = y;
+        $('[data-a="undo"]', panel)?.focus({ preventScroll: true });
+        break;
+      }
+      case 'undo': {
+        if (activeView?.name !== 'cart' || !activeView.removed) break;
+        const { row, ix: index } = activeView.removed;
+        const y = $('.scroller').scrollTop;
+        delete activeView.removed;
+        cart.splice(index, 0, row);
+        sync();
+        cartPage();
+        $('.scroller').scrollTop = y;
+        $(`[data-a="remove:${index}"]`, panel)?.focus({ preventScroll: true });
         break;
       }
       case 'redo': {
@@ -461,12 +509,12 @@ else {
     if (el.closest('#fleet-form')) updateFleet();
     if (el.closest('#ac-form')) updateArea();
     if (el.closest('#report-form')) readReport();
-    if (el.matches('[data-qty]')) $('.temp-error', panel)?.remove();
+    if (el.matches('[data-qty]')) return quantityChange(el.dataset.qty, el.value, true);
     rememberState();
   });
   panel.addEventListener('change', (e) => {
     let el = e.target;
-    if (el.matches('[data-qty]')) quantityChange(el.dataset.qty, el.value);
+    if (el.matches('[data-qty]')) return quantityChange(el.dataset.qty, el.value, true);
     if (el.matches('#cmp0,#cmp1')) {
       comparePair[+el.id.at(-1)] = el.value;
       comparePage();
@@ -484,13 +532,31 @@ else {
     closeView();
   });
   addEventListener('popstate', () => {
-    if (panel.open) closeView(true);
+    if (returningToStore) {
+      returningToStore = false;
+      if (panel.open) markPanel(true);
+      return;
+    }
+    if (panel.open && stack.length && !history.state?.panel) {
+      backView();
+      return;
+    }
+    if (panel.open) {
+      closeView(true);
+      if (!history.state?.panel) return;
+    }
     openByHash();
   });
+  addEventListener('beforeprint', previewPrint);
+  addEventListener('afterprint', () => $('.print-copy', panel)?.remove());
   addEventListener('pageshow', (e) => {
     if (e.persisted) {
-      city = loadData('guao.tiendas.1.ciudad', '');
+      restoreShopping();
       sync();
+      if (activeView?.name === 'cart' || activeView?.name === 'saved') {
+        delete activeView.removed;
+        renderView();
+      }
     }
   });
   if (location.hash) openByHash();
