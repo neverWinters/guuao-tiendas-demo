@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es-VE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="theme-color" content="#000000" />
+    <meta
+      name="description"
+      content="Conoce GUUAO TECH. Explora celulares, cornetas, cámaras y accesorios. Tienda de demostración con precios y entregas simulados."
+    />
+    <meta name="version" content="1.2.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none';">
+    <title>GUUAO TECH · Tienda oficial | Demo</title>
+    <link rel="icon" type="image/png" href="media/guuao.png" />
+    <link rel="preload" href="fonts/poppins-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="media/portada.webp" as="image" fetchpriority="high" />
+    <link href="store.css?v=1.2.0" rel="stylesheet" />
+    <link rel="stylesheet" href="../cabecera.css?v=1.2.0" />
+    <script src="../cabecera.js?v=1.2.0" defer></script>
+    <script src="icons.js?v=1.2.0" defer></script>
+    <script src="data.js?v=1.2.0" defer></script>
+    <script src="store.js?v=1.2.0" defer></script>
+    <script src="panels.js?v=1.2.0" defer></script>
+    <script src="events.js?v=1.2.0" defer></script>
+  </head>
+  <body data-store="tech">
+    <a class="skip" href="#catalogo">Saltar al catálogo</a>
+    <header class="main-head"></header>
+    <main id="main">
+      <section
+        id="hero"
+        class="hero"
+        aria-label="Portadas de GUUAO TECH"
+        aria-roledescription="carrusel"
+        tabindex="0"
+      >
+        <div id="hero-content"></div>
+        <div class="wrap pager-wrap">
+          <div class="pager">
+            <button data-act="prev" data-icon="ArrowLeft" aria-label="Portada anterior"></button>
+            <div id="progress"></div>
+            <button data-act="next" data-icon="ArrowRight" aria-label="Portada siguiente"></button>
+          </div>
+        </div>
+      </section>
+      <section class="wrap categories" id="categorias" aria-labelledby="cat-title">
+        <div class="section-head">
+          <h2 id="cat-title">Categorías</h2>
+          <div class="head-actions">
+            <button class="link stories-link" data-act="stories">
+              Historias <span data-icon="ArrowDown"></span>
+            </button>
+            <button class="link" data-act="all">
+              Ver todo <span data-icon="ArrowDownRight"></span>
+            </button>
+          </div>
+        </div>
+        <div id="category-list" class="category-list"></div>
+      </section>
+      <section class="wrap catalog" id="catalogo" aria-labelledby="products-title">
+        <div class="catalog-head">
+          <h2 id="products-title" tabindex="-1"></h2>
+          <div class="catalog-actions">
+            <button class="pill" data-act="compare">
+              <span data-icon="Columns2"></span>Comparar celulares
+            </button>
+            <button id="filters" class="pill" data-act="filter">
+              <span data-icon="SlidersHorizontal"></span>Filtros
+            </button>
+            <label class="order"
+              ><span data-icon="ArrowUpDown"></span><span id="order-text">Recomendados</span
+              ><select id="order" aria-label="Ordenar catálogo">
+                <option value="featured">Recomendados</option>
+                <option value="low">Menor precio</option>
+                <option value="high">Mayor precio</option>
+                <option value="name">Nombre A–Z</option></select
+              ><span data-icon="ChevronDown"></span
+            ></label>
+          </div>
+        </div>
+        <div id="filter-list" class="filter-list"></div>
+        <div class="disclosure"><span>Demo</span> Precios de ejemplo en US$</div>
+        <div id="products" class="products"></div>
+        <div id="load"></div>
+      </section>
+      <section class="stories wrap" id="historias" aria-label="Historias">
+        <div class="section-head">
+          <h2>Historias <em>TECH</em></h2>
+          <button class="link" data-act="top">Volver arriba <span data-icon="ArrowUp"></span></button>
+        </div>
+        <div id="story-list"></div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <div class="footer-actions">
+          <button class="logo" data-act="home" aria-label="GUUAO TECH · Inicio">
+            <img src="media/guuao-tech.webp" loading="lazy" alt="GUUAO TECH" width="898" height="138" />
+          </button>
+          <button data-act="all">Catálogo</button><button data-act="compare">Comparar celulares</button
+          ><button data-act="saved">Favoritos</button
+          ><button data-act="cart">Carrito</button
+          ><button data-act="location">Delivery y retiro</button
+          ><button data-act="info">Sobre la demo</button>
+        </div>
+        <p>
+          Demostración de GUUAO TECH. Los precios, la disponibilidad y las zonas de entrega son de
+          ejemplo. No se realizan cobros ni envíos.
+        </p>
+      </div>
+    </footer>
+    <div class="mobile-dock">
+      <button data-act="browse" class="cart-mobile">
+        <span id="cart-label">Ver productos</span><span id="cart-mobile-total"></span>
+        <span id="cart-mobile-icon" data-icon="ArrowDown"></span>
+      </button>
+    </div>
+    <dialog id="panel" aria-labelledby="panel-title"></dialog>
+    <div role="status" id="message" class="message" aria-live="polite" aria-atomic="true"></div>
+    <div role="status" class="sr" id="live"></div>
+    <noscript>Activa JavaScript para ver las fotos y explorar el catálogo de GUUAO TECH.</noscript>
+  </body>
+</html>

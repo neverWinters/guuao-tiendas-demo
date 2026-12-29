@@ -52,7 +52,7 @@ const C = STORES[key],
 const storeTitle = isHome ? 'GUUAO' : 'GUUAO ' + C.label;
 const root = isHome ? './' : '../',
   link = (k = 'home') =>
-    window.LOCAL_FILES ? window.LOCAL_FILES[k] : root + (k === 'home' ? '' : PAGES[k] + '/');
+    window.LOCAL_FILES ? window.LOCAL_FILES[k] : root + (k === 'home' ? '' : (PAGES[k] || k) + '/');
 const media = (k) => window.LOCAL_MEDIA?.[k] || root + 'media/' + k + '.webp';
 const photo = (k, alt = '', cls = '', priority = false) =>
   `<img src="${media(k)}" alt="${esc(alt)}" class="${cls}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" draggable="false">`;
@@ -67,9 +67,9 @@ const cta = (a, t, cls = 'primary', i = 'ArrowRight', attr = '') =>
   B(a, `<span>${t}</span>${i ? icon(i) : ''}`, cls, '', attr);
 const getP = (id) => products.find((p) => p.id === id),
   getV = (id) => VEHICLES.find((v) => v.id === id);
-const official = `<span class="official">${icon('BadgeCheck')}Tienda oficial</span><span class="tag-demo">Demo</span>`;
+const official = `<span class="official">${icon('BadgeCheck')}<span><span class="official-prefix">Tienda oficial · </span><span class="store-caption">${storeTitle}</span></span></span><span class="tag-demo">Demo</span>`;
 const brand = (home = false) =>
-  `<a href="${link('home')}" class="brand" aria-label="${home ? 'GUUAO' : storeTitle + ' · Ver las tres tiendas'}">${logo}${home ? '' : `<span class="brand-sub">${C.tag}</span>`}</a>`;
+  `<a href="${link('home')}" class="brand" aria-label="${home ? 'GUUAO' : storeTitle + ' · Ver todas las tiendas'}">${logo}${home ? '' : `<span class="brand-sub">${C.tag}</span>`}</a>`;
 const storeKey = 'guao.tiendas.1.' + key;
 const loadData = (k, fallback) => {
   try {
@@ -110,7 +110,6 @@ let filter = '',
   timer;
 const count = () => cart.reduce((s, a) => s + a.qty, 0),
   total = () => cart.reduce((s, a) => s + a.qty * (getP(a.id)?.price || 0), 0);
-const favorites = () => (saved.length ? `<span class="counter">${saved.length}</span>` : '');
 const cartIcon = () => icon(isMed ? 'ShoppingCart' : 'ClipboardList');
 function notify(t) {
   clearTimeout(timer);
@@ -119,22 +118,39 @@ function notify(t) {
   n.classList.add('active');
   timer = setTimeout(() => n.classList.remove('active'), 2500);
 }
+const sections = [
+  ['tech','Tech','Celulares, audio y accesorios','tech/media/portada.webp','Cámaras de un iPhone en naranja cósmico'],
+  ['cafe','Café','Bebidas de la barra y cafés con hielo','cafe/img/antojos.webp','Cuatro cafés especiales de GUUAO'],
+  ['cauchos','Cauchos','Camiones, chutos y autobuses','media/cauchos.webp','Caucho de un camión de carga en carretera'],
+  ['insumos','Salud','Movilidad y cuidado diario','media/insumos.webp','Mujer al aire libre en una silla de ruedas'],
+  ['aires','Climatización','Aires de 3, 5, 10 y 20 toneladas','media/aires.webp','Equipo de climatización en la azotea de un edificio'],
+];
 function buildHome() {
   $('#app').innerHTML =
     `<div class="portal"><header class="portal-top wrap">${brand(true)}<div class="home-top-right">${icon('MapPin')}Venezuela <span class="tag-demo">Demo</span></div></header>
- <main class="wrap"><div class="portal-title"><div><small class="overline"><span></span>GUUAO &nbsp; / &nbsp; Nexa Trade</small><h1>Tiendas oficiales<span>.</span></h1></div><p>Importa Nexa Trade<br><b>Comercializa GUUAO</b></p></div>
- <div class="destinations">${Object.entries(STORES)
-   .map(
-     ([k, x]) =>
-       `<a class="destination dest-${k}" href="${link(k)}">${photo(x.art, x.slides[0][7], '', true)}<div class="dest-title"><h2 aria-label="GUUAO ${x.name}">${x.name}</h2><p>${x.lead}</p><div class="dest-cta">Entrar a la tienda <span>${icon('ArrowUpRight')}</span></div></div></a>`,
-   )
-   .join('')}</div></main>
- <footer class="wrap portal-foot"><span>${icon('BadgeCheck')}Tres tiendas de demostración</span><small>Las consultas y los pedidos se simulan en este dispositivo.</small></footer></div>`;
+ <main class="wrap"><div class="portal-title"><h1>Tiendas oficiales<span>.</span></h1></div>
+ <div class="destinations">${sections.map(([k,name,lead,file,alt])=>
+    `<a class="destination dest-${k}" href="${link(k)}">
+       <img src="${window.LOCAL_COVERS?.[k] || file}" alt="" draggable="false" decoding="async">
+       <div class="dest-title"><span class="sr-only">GUUAO </span><h2>${name}</h2><p>${lead}</p></div>
+       <div class="dest-cta" aria-hidden="true"><span>${icon('ArrowUpRight')}</span></div></a>`).join('')}</div></main>
+ <footer class="wrap portal-foot"><span>${icon('BadgeCheck')}Cinco tiendas de demostración</span><small>Los pedidos y las cotizaciones se simulan en este dispositivo.</small></footer></div>`;
 }
 function pageHeader() {
-  return `<a href="#main" class="skip">Saltar al contenido</a><header class="main-head"><div class="wrap head-row">${brand()}${B('city', `${icon('MapPin')}<span>${C.zone}<strong><span class="city-label"></span>${icon('ChevronDown')}</strong></span>`, 'location')}<div class="search-wrap"><form class="search" role="search" autocomplete="off">${icon('Search')}<input type="search" placeholder="${C.search}" aria-label="${C.search}" id="search" maxlength="60" enterkeyhint="search" aria-controls="matches" aria-describedby="search-help">${B('erase', icon('X'), 'bare clear', 'Borrar búsqueda', 'hidden')}${IB('filtermenu', 'SlidersHorizontal', 'Filtrar catálogo', 'tune')}</form><span id="search-help" class="sr-only">Usa la flecha hacia abajo para recorrer las sugerencias o pulsa Intro para buscar.</span><div id="matches" hidden></div></div>
- <div class="utilities">${B('saved', icon('Heart') + '<span class="fav-count"></span>', 'bare fav-nav', 'Mis favoritos')}${B('browse', '', 'cart-btn desktop-only')}</div></div></header>`;
+  return '<a href="#main" class="skip">Saltar al contenido</a><header class="main-head"></header>';
 }
+function attachHeader() {
+  window.GuuaoHeader.mount({
+    catalog: () => goTo('catalogo',true),
+    cart: () => { replaceAt=-1; show('cart'); },
+    saved: () => show('saved'),
+    filter: () => show('filtermenu'),
+  });
+}
+function syncHeader() {
+  window.GuuaoHeader.sync({saved:saved.length, cart:count(), filtered:!!filter||order!=='standard'});
+}
+
 function buildPage() {
   $('#app').innerHTML =
     pageHeader() +
@@ -147,13 +163,12 @@ function buildPage() {
  <section class="wrap"><div class="utility-banner"><span class="banner-icon">${icon(isTire ? 'Ruler' : isMed ? 'HeartHandshake' : 'Calculator')}</span><div><h2>${C.featured}</h2><p>${C.sub}</p></div>${cta(isTire ? 'measures' : isMed ? 'guide' : 'convert', C.call, 'black')}</div></section>
  ${storySection()}
  </main><footer class="page-foot"><div class="wrap"><div class="foot-top">${brand()}<div><span>Importa <b>Nexa Trade</b></span><span>Comercializa <b>GUUAO</b></span></div>
- ${shortcut('about', 'Acerca de esta demo', '', 'CircleHelp')}</div><div class="foot-bottom"><span>Maqueta interactiva · ${isMed ? 'Precios de ejemplo. ' : ''}Sin pedidos ni cobros reales.</span><nav>${Object.keys(
-   STORES,
- )
-   .filter((k) => k !== key)
-   .map((k) => `<a href="${link(k)}" aria-label="GUUAO ${STORES[k].label}">${STORES[k].label} ${icon('ArrowUpRight')}</a>`)
+ ${shortcut('about', 'Acerca de esta demo', '', 'CircleHelp')}</div><div class="foot-bottom"><span>Maqueta interactiva · ${isMed ? 'Precios de ejemplo. ' : ''}Sin pedidos ni cobros reales.</span><nav>${sections
+   .filter(([k]) => k !== key)
+   .map(([k, label]) => `<a href="${link(k)}" aria-label="GUUAO ${label}">${label} ${icon('ArrowUpRight')}</a>`)
    .join('')}</nav></div></div></footer>
  <span class="sr-only" id="basket-status" role="status"></span><div class="bottom-bar">${B('browse', '', 'sticky-cart')}</div>`;
+  attachHeader();
   renderSlide(0);
   renderCatalog();
   if ('IntersectionObserver' in window) {
@@ -250,18 +265,15 @@ function changeQuick(id, delta) {
 }
 function syncShoppingAction() {
   const n = count(), label = isMed ? 'Ver productos' : isTire ? 'Ver cauchos' : 'Ver equipos';
-  const top = $('.cart-btn'), bottom = $('.sticky-cart');
-  top.dataset.a = bottom.dataset.a = n ? 'cart' : 'browse';
-  top.innerHTML = `${n ? cartIcon() : icon('ArrowDown')}<span>${n ? C.cart : 'Ver catálogo'}</span><b class="items-count"${n ? '' : ' hidden'}>${n}</b>`;
+  const bottom = $('.sticky-cart');
+  bottom.dataset.a = n ? 'cart' : 'browse';
   bottom.innerHTML = `<span>${n ? C.basket : label}<span class="m-total">${n ? ` · ${n}${isMed ? ' · ' + usd(total()) : ''}` : ''}</span></span>${n ? cartIcon() : icon('ArrowDown')}`;
   $('.bottom-bar').classList.toggle('has-items', Boolean(n));
   $$('.quick').forEach(refreshQuick);
 }
 function sync() {
   if (isHome) return;
-  $$('.city-label').forEach((n) => (n.textContent = city || 'Elige ciudad'));
-  $('.location').classList.toggle('has-city', Boolean(city));
-  $$('.fav-count').forEach((n) => (n.innerHTML = favorites()));
+  syncHeader();
   syncShoppingAction();
   $$('.fav').forEach((b) => {
     let yes = saved.includes(b.dataset.a.split(':')[1]);
